@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>net-dns-forwarder — Caching DNS Proxy &amp; Sinkhole Playground | @jmjlabs</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div>
+      <div class="eyebrow">@jmjlabs // Category 3 — Networking &amp; Protocols</div>
+      <h1>net-dns-forwarder</h1>
+      <p class="subtitle">Dual-stack UDP/TCP caching DNS proxy with real-time RFC 1035 record TTL decay, subdomain ad/malware sinkholing, split-horizon local overrides, singleflight coalescing, and upstream failover in Go 1.27 WebAssembly.</p>
+    </div>
+    <div id="wasmStatus" class="runtime-badge">Booting Go 1.27 WASM...</div>
+  </header>
+
+  <main class="grid-layout">
+    <section class="panel">
+      <div class="panel-title">
+        <span>Forwarder Policy &amp; Virtual Clock</span>
+        <span id="clockBadge">t = +0s</span>
+      </div>
+
+      <div class="preset-bar">
+        <button type="button" data-preset="query">Query Upstream (MISS/HIT)</button>
+        <button type="button" data-preset="ttl30">+30s TTL Decay</button>
+        <button type="button" data-preset="sinkhole">Sinkhole Blocked Domain</button>
+        <button type="button" data-preset="split">Split-Horizon Internal</button>
+        <button type="button" data-preset="failover">1.1.1.1 Outage Failover</button>
+      </div>
+
+      <div class="inline-fields">
+        <div class="field-group">
+          <label for="domain">Query Domain (Split-Horizon: vault.internal.jmjlabs)</label>
+          <input id="domain" type="text" value="api.jmjlabs.io" />
+        </div>
+        <div class="field-group">
+          <label for="qtype">QTYPE</label>
+          <select id="qtype">
+            <option value="A" selected>A</option>
+            <option value="AAAA">AAAA</option>
+            <option value="MX">MX</option>
+            <option value="TXT">TXT</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="blocklist">Sinkhole Blocklist Suffixes (CSV)</label>
+        <input id="blocklist" type="text" value="ads.tracker.net, telemetry.invalid" />
+      </div>
+
+      <div class="inline-fields">
+        <div class="field-group">
+          <label for="sinkMode">Sinkhole Response Policy</label>
+          <select id="sinkMode">
+            <option value="nxdomain">NXDOMAIN (RCODE 3)</option>
+            <option value="zero-ip" selected>0.0.0.0 / :: (Zero-IP)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="failPrimary">Primary Upstream (1.1.1.1:53)</label>
+          <select id="failPrimary">
+            <option value="false" selected>Healthy</option>
+            <option value="true">Simulate Timeout (-&gt; 8.8.8.8:53)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="preset-bar">
+        <button id="queryBtn" type="button" class="btn-primary">Resolve Through Forwarder</button>
+        <button id="flushBtn" type="button">Flush DNS Cache</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">
+        <span>DNS Answer, Decayed TTL &amp; Wire Hex</span>
+        <span id="sourceBadge">Idle</span>
+      </div>
+
+      <div id="terminalOut" class="terminal-box">Waiting for Go WebAssembly runtime...</div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Cache Hits</div>
+          <div id="mHits" class="metric-val">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Sinkholed</div>
+          <div id="mBlocked" class="metric-val">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Local Overrides</div>
+          <div id="mLocal" class="metric-val">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Upstream Calls</div>
+          <div id="mUpstream" class="metric-val">0</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>Jinto Josan — Independent Solution Architect &amp; Systems Engineer</span>
+    <span><a href="https://github.com/jmjlabs/net-dns-forwarder">github.com/jmjlabs/net-dns-forwarder</a> &middot; <a href="https://jinto-josan.github.io">jinto-josan.github.io</a></span>
+  </footer>
+
+  <script src="./wasm_exec.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
