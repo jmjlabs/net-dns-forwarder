@@ -73,7 +73,7 @@ type Server struct {
 	wg      sync.WaitGroup
 
 	inflightMu sync.Mutex
-	inflight   map[string]chan inflightResult
+	inflight   map[string]*inflightCall
 
 	queriesTotal    atomic.Uint64
 	cacheHits       atomic.Uint64
@@ -87,6 +87,11 @@ type Server struct {
 type inflightResult struct {
 	msg dnswire.Message
 	err error
+}
+
+type inflightCall struct {
+	done chan struct{}
+	res  inflightResult
 }
 
 // New validates Config and constructs a caching DNS Forwarder Server.
@@ -137,7 +142,7 @@ func New(cfg Config) (*Server, error) {
 		localHosts:      hosts,
 		upstreamFn:      uFn,
 		logger:          logger,
-		inflight:        make(map[string]chan inflightResult),
+		inflight:        make(map[string]*inflightCall),
 	}, nil
 }
 
@@ -328,17 +333,17 @@ func (s *Server) fetchCoalesced(ctx context.Context, q dnswire.Question) (dnswir
 	key := cache.MakeKey(q)
 
 	s.inflightMu.Lock()
-	if waitCh, busy := s.inflight[key]; busy {
+	if call, busy := s.inflight[key]; busy {
 		s.inflightMu.Unlock()
 		select {
 		case <-ctx.Done():
 			return dnswire.Message{}, ctx.Err()
-		case res := <-waitCh:
-			return res.msg, res.err
+		case <-call.done:
+			return call.res.msg, call.res.err
 		}
 	}
-	ch := make(chan inflightResult, 1)
-	s.inflight[key] = ch
+	call := &inflightCall{done: make(chan struct{})}
+	s.inflight[key] = call
 	s.inflightMu.Unlock()
 
 	msg, err := s.queryUpstreams(ctx, q)
@@ -346,8 +351,8 @@ func (s *Server) fetchCoalesced(ctx context.Context, q dnswire.Question) (dnswir
 		s.cache.Put(q, msg)
 	}
 
-	ch <- inflightResult{msg: msg, err: err}
-	close(ch)
+	call.res = inflightResult{msg: msg, err: err}
+	close(call.done)
 
 	s.inflightMu.Lock()
 	delete(s.inflight, key)

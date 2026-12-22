@@ -262,7 +262,7 @@ func writeResourceRecord(buf *bytes.Buffer, rr ResourceRecord, offsets map[strin
 
 	rdLen := buf.Len() - rdataStart
 	raw := buf.Bytes()
-	binary.BigEndian.PutUint16(raw[metaPos+8 : metaPos+10], uint16(rdLen))
+	binary.BigEndian.PutUint16(raw[metaPos+8:metaPos+10], uint16(rdLen))
 	return nil
 }
 
@@ -454,7 +454,7 @@ func readDomainName(packet []byte, start int) (string, int, error) {
 			if cur+1 >= len(packet) {
 				return "", start, errors.New("truncated compression pointer")
 			}
-			ptr := int(binary.BigEndian.Uint16(packet[cur : cur+2]) & 0x3fff)
+			ptr := int(binary.BigEndian.Uint16(packet[cur:cur+2]) & 0x3fff)
 			if ptr >= len(packet) || ptr == cur {
 				return "", start, errors.New("invalid compression pointer target")
 			}
@@ -478,7 +478,7 @@ func readDomainName(packet []byte, start int) (string, int, error) {
 		if cur+lblLen > len(packet) {
 			return "", start, errors.New("truncated label payload")
 		}
-		labels = append(labels, strings.ToLower(string(packet[cur : cur+lblLen])))
+		labels = append(labels, strings.ToLower(string(packet[cur:cur+lblLen])))
 		cur += lblLen
 		if len(labels) > 128 {
 			return "", start, errors.New("excessive domain label count")
